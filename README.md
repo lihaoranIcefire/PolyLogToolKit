@@ -14,3 +14,5 @@ Formalizing ideas about multiple polylogarithms and its potential on creating an
 
 ### Julia
 **PolyLogToolkit.jl** is a Julia script implemented to support symbolic computations of multiple polylogarithms. For more details, please go through `PolyLogToolKit.ipynb`
+
+The executable Julia cells from the notebook are also available as `src/PolyLogToolKitNotebook.jl`. After installing its Julia dependencies (listed at the top of the file), run it from the repository root with `julia src/PolyLogToolKitNotebook.jl`, or load it in a Julia Jupyter notebook with `include(joinpath(pwd(), "src", "PolyLogToolKitNotebook.jl"))`. The Colab-only Julia installer cell and Markdown cells are not part of this script.
