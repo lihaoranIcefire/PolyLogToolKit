@@ -1,17 +1,76 @@
 # `PolyLogToolkit.wl` documentation
 
+Load the Wolfram Language package from the repository root with:
+
+```wolfram
+Get["src/PolyLogToolkit.wl"]
+```
+
+The file opens the `LogToolkit`` context. The examples below use the internal
+representation `Li[{n1, ...}, {y1, ...}]` for multiple polylogarithms.
+
 ## Notation
 
-- `x[1,...,n]` represents $x_{1}\cdots x_{n}$
+- `x[i1, ..., ik]` represents the product $x_{i_1}\cdots x_{i_k}$; in
+  particular, `x[i]` is a single generator.
+- `x[i -> j]` is shorthand in the mathematics for the consecutive product
+  $x_i x_{i+1}\cdots x_j$ (with both endpoints included). In Wolfram Language,
+  construct it as `x @@ Range[i, j]`.
+- `Li[{n1, ..., nd}, {y1, ..., yd}]` represents
+  $\operatorname{Li}_{n_1,\ldots,n_d}(y_1,\ldots,y_d)$. Here $d$ is the depth;
+  in formulas involving the differential, `d` denotes the differential
+  operator instead.
 
 
 ## Helper functions
 
+The package's main functions are grouped here by task. Most accept ordinary
+Wolfram Language lists for indices and arguments.
 
+- **Differentiation and display:** `d[expr]` computes the differential of an
+  expression; `useSubscript[expr]` converts internal `Li` notation to
+  subscript-style output.
+- **Encoding:** `encode[Li[ns, ys]]` and `decode[code]` convert between a
+  multiple polylogarithm and its integer encoding. `encodingsCompare` defines
+  the ordering used by `Sort`, and `encodingsPriorTo[code]` returns encodings
+  encountered by successive partial derivatives.
+- **Iterated integrals:** `IIToLi[word]` converts an iterated-integral word to
+  multiple polylogarithms; `PToLi[word]` applies the corresponding conversion
+  for the package's `P` notation. `GoncharovInversion[ns, ys]` and
+  `GoncharovInversionModuloPiI[ns, ys]` implement inversion formulas.
+- **Variation and monodromy:** `IIcode[word, depth]` and `IIdecode[code]`
+  convert iterated-integral encodings; `complementaryEntry[w1, w2, depth]`
+  computes a complementary entry; `IIVariationMatrix[ns]`,
+  `LiVariationMatrix[ns]`, `GoncharovVariationMatrix[ns]`, and
+  `GoncharovVariationMatrixModuloPiI[ns]` construct variation matrices.
+  `tauMatrix` and `monodromyMatrix` construct related matrices.
+- **Hopf algebra and forms:** `symbolMap`, `GoncharovCoproduct`,
+  `LiCoproduct`, `GoncharovCobracket`, `LiCobracket`, `omega`, `Omega`,
+  `holomorphicOneForm`, and `motivicOneForm` provide the corresponding
+  symbol, coproduct, cobracket, and one-form operations; `SingleValuedLi`
+  constructs the single-valued multiple polylogarithm expression.
+
+### Encoding example
+
+For example, the gaps between the generator indices are stored alongside the
+polylogarithm indices:
+
+```wolfram
+encode[Li[{2, 1}, {x[1, 2], x[3]}]]
+(* {0, 2, 1, 1, 0} *)
+
+decode[{0, 2, 1, 1, 0}]
+(* Li[{2, 1}, {x[1, 2], x[3]}] *)
+```
+
+In general the code has the form `{m1, n1, ..., md, nd, m[d+1]}`. The `n`
+entries are the polylogarithm indices, and the `m` entries record gaps between
+the generator indices (including the leading and trailing gaps).
 
 ## Properties of multiple polylogarithms
 
-`d`: differential. To avoid name clash, we often use other letters for the depth in the implementations
+`d` denotes the differential here. The depth is also written as `d` in some
+formulas; it is the length of the index list $n_1,\ldots,n_d$.
 
 If $n_i > 1$,
 ```math

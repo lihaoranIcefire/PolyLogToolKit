@@ -1,11 +1,6 @@
 
 module LogToolKit
 
-using Combinatorics
-using Memoization
-using Documenter
-using SpecialFunctions
-
 export # export structs and functions as global
     Symb, ISymb, HSymb, Li, invLi,
     monomial, lincomb, polynomial, tensor, Phi, Phi_inv, fundamental_column, complementary_entry, VariationMatrix,
@@ -125,7 +120,7 @@ function lincomb{T}(args::Vararg{Union{T, Tuple{T, Number}, Pair{T, Number}}}; i
         counter[key] = get(counter, key, 0) + value # add value to counter, 0 for default
     end
     args = Tuple( sort( filter(x->x.second!=0, collect(counter)) ) ) # filter and sort variables
-    isempty(args) && return 0
+    isempty(args) && return intercept
 
     return lincomb{T}(args, intercept)
 end
@@ -146,6 +141,7 @@ single tensor in type T, where T must be a comparable type that has the `latex_r
 struct tensor{T} # T must be a type that has the latex_repr attribute
     args::Tuple{Vararg{T}}
 end
+Base.length(t::tensor) = length(t.args)
 """
     tensors{T}
 
@@ -178,6 +174,7 @@ abstract type Symb end
 Base.isequal(a::Number, b::Union{T, monomial{T}, polynomial{T}, tensor{T}}) where {T <: Symb} = false
 Base.isequal(a::T, b::monomial{T}) where {T <: Symb} = monomial{T}(a) == b
 Base.isequal(a::Union{T, monomial{T}}, b::polynomial{T}) where {T <: Symb} = polynomial{T}(a) == b
+Base.isequal(a::polynomial{T}, b::Union{T, monomial{T}}) where {T <: Symb} = a == polynomial{T}(b)
 
 
 Base.isless(a::Number, b::Union{T, monomial{T}, polynomial{T}, tensor{T}}) where {T <: Symb} = true
@@ -186,8 +183,6 @@ Base.isless(a::monomial{T}, b::monomial{T}) where {T <: Symb} = (a.deg, reverse(
 Base.isless(a::polynomial{T}, b::polynomial{T}) where {T <: Symb} = (reverse(a.args), a.intercept) < (reverse(b.args), b.intercept)
 Base.isless(a::T, b::monomial{T}) where {T <: Symb} = monomial{T}(a) < b
 Base.isless(a::monomial{T}, b::T) where {T <: Symb} = a < monomial{T}(b)
-Base.isequal(a::Union{T, monomial{T}}, b::polynomial{T}) where {T <: Symb} = polynomial{T}(a) < b
-Base.isequal(a::polynomial{T}, b::Union{T, monomial{T}}) where {T <: Symb} = a < polynomial{T}(b)
 Base.isless(a::tensor{T}, b::tensor{T}) where {T <: Symb} = (length(a), a.args) < (length(b), b.args)
 
 
@@ -222,7 +217,13 @@ Base.:*(a::polynomial{T}, b::polynomial{T}) where {T <: Symb} =
         [(t.first, b.intercept * t.second) for t in a.args]...,
         ; intercept = a.intercept * b.intercept
     )
-Base.:*(a::tensor{T}, b::tensor{T}) where {T <: Symb} = tensor(x * y for (x,y) in zip(a.args, b.args))
+function Base.:*(a::tensor{T}, b::tensor{S}) where {T, S}
+    length(a) == length(b) || throw(DimensionMismatch("tensor lengths must match"))
+    factors = map(*, a.args, b.args)
+    isempty(factors) && return 1
+    R = foldl(typejoin, map(typeof, factors))
+    return tensor{R}(factors...)
+end
 Base.:*(a::tensor{T}, b::lincomb{tensor{T}}) where {T <: Symb} = lincomb{tensor{T}}((a, b.intercept), map(x->(a*x.first, x.second), b.args)...)
 Base.:*(a::lincomb{tensor{T}}, b::tensor{T}) where {T <: Symb} = b * a
 
